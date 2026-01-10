@@ -1,7 +1,7 @@
 import { Layout } from "@/components/Layout";
 import { CreateHabitDialog } from "@/components/CreateHabitDialog";
-import { useHabits, useCheckInHabit } from "@/hooks/use-habits";
-import { Loader2, Flame, CalendarCheck } from "lucide-react";
+import { useHabits, useCheckInHabit, useDeleteHabit } from "@/hooks/use-habits";
+import { Loader2, Flame, CalendarCheck, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, isSameDay, subDays } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function Habits() {
   const { data: habits, isLoading } = useHabits();
   const checkIn = useCheckInHabit();
+  const deleteHabit = useDeleteHabit();
   const { toast } = useToast();
   const today = new Date();
 
@@ -27,6 +28,16 @@ export default function Habits() {
       toast({ title: "Check-in recorded!", description: "Keep up the streak!" });
     } catch (error) {
       toast({ title: "Error", description: "Failed to check in.", variant: "destructive" });
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this habit? All check-in history will be lost.")) return;
+    try {
+      await deleteHabit.mutateAsync(id);
+      toast({ title: "Habit deleted", description: "The habit has been removed." });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete habit.", variant: "destructive" });
     }
   };
 
@@ -60,7 +71,7 @@ export default function Habits() {
               return (
                 <div 
                   key={habit.id}
-                  className="bg-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow group"
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="flex items-start gap-4">
@@ -70,8 +81,19 @@ export default function Habits() {
                       )}>
                         <CalendarCheck className="w-6 h-6" />
                       </div>
-                      <div>
-                        <h3 className="font-bold text-lg">{habit.name}</h3>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-bold text-lg">{habit.name}</h3>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="opacity-0 group-hover:opacity-100 h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 transition-all"
+                            onClick={() => handleDelete(habit.id)}
+                            disabled={deleteHabit.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                           <Flame className="w-4 h-4 text-orange-500" fill="currentColor" />
                           <span className="font-medium text-foreground">{streak} day streak</span>

@@ -80,10 +80,10 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Today's Habits Section */}
+        {/* Things to do Section */}
         <section>
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-display font-bold">Today's Habits</h2>
+            <h2 className="text-2xl font-display font-bold">Things to do</h2>
             <Link href="/habits">
               <Button variant="ghost" className="text-primary hover:text-primary/80 hover:bg-primary/5">
                 Manage Habits
