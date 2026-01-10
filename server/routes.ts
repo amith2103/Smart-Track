@@ -74,6 +74,11 @@ export async function registerRoutes(
     res.status(201).json(checkin);
   });
 
+  app.delete(api.habits.delete.path, async (req, res) => {
+    await storage.deleteHabit(Number(req.params.id));
+    res.status(204).end();
+  });
+
   // Stats
   app.get(api.stats.get.path, async (req, res) => {
     const stats = await storage.getStats();
@@ -87,8 +92,9 @@ export async function registerRoutes(
 async function seedDatabase() {
   const habits = await storage.getHabits();
   if (habits.length === 0) {
-    await storage.createHabit({ name: "Drink Water" });
-    await storage.createHabit({ name: "Read 30 mins" });
+    await storage.createHabit({ name: "Drinking at least 3-4 Liters of water" });
+    await storage.createHabit({ name: "30 minutes Meditation" });
+    await storage.createHabit({ name: "Coding for 2-3 Hours" });
     await storage.createHabit({ name: "Exercise" });
     
     await storage.createExpense({ 

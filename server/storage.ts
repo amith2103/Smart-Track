@@ -19,6 +19,7 @@ export interface IStorage {
   createHabit(habit: InsertHabit): Promise<Habit>;
   checkinHabit(habitId: number): Promise<HabitCheckin>;
   getHabit(id: number): Promise<Habit | undefined>;
+  deleteHabit(id: number): Promise<void>;
   
   // Stats
   getStats(): Promise<{ monthTotal: number; todayHabitsCompleted: number; totalHabits: number }>;
@@ -75,6 +76,11 @@ export class DatabaseStorage implements IStorage {
     return await db.query.habits.findFirst({
       where: eq(habits.id, id),
     });
+  }
+
+  async deleteHabit(id: number): Promise<void> {
+    await db.delete(habitCheckins).where(eq(habitCheckins.habitId, id));
+    await db.delete(habits).where(eq(habits.id, id));
   }
 
   async checkinHabit(habitId: number): Promise<HabitCheckin> {
