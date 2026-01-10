@@ -99,6 +99,19 @@ export async function registerRoutes(
     }
   });
 
+  app.get(api.analytics.habits.path, async (req, res) => {
+    try {
+      const query = api.analytics.habits.input.parse(req.query);
+      const analytics = await storage.getHabitAnalytics(query.date);
+      res.json(analytics);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid date parameter" });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   return httpServer;
 }
 

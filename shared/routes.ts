@@ -117,6 +117,25 @@ export const api = {
         }),
       },
     },
+    habits: {
+      method: 'GET' as const,
+      path: '/api/analytics/habits',
+      input: z.object({
+        date: z.string(), // YYYY-MM-DD
+      }),
+      responses: {
+        200: z.object({
+          date: z.string(),
+          totalHabits: z.number(),
+          completedCount: z.number(),
+          remainingCount: z.number(),
+          weeklyTrend: z.array(z.object({
+            day: z.string(),
+            completed: z.number(),
+          })),
+        }),
+      },
+    },
   },
 };
 

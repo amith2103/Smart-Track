@@ -6,20 +6,23 @@ import { useStats } from "@/hooks/use-stats";
 import { useHabits, useCheckInHabit } from "@/hooks/use-habits";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
-import { format, isSameDay, startOfMonth } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
+import { api } from "@shared/routes";
 import { useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const COLORS = ["#8B5CF6", "#EC4899", "#10B981", "#F59E0B", "#3B82F6"];
+const HABIT_COLORS = ["#8B5CF6", "#e2e8f0"];
 
 export default function Dashboard() {
   const [filterType, setFilterType] = useState<"month" | "date">("month");
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), "yyyy-MM"));
   const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [selectedHabitDate, setSelectedHabitDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  
   const { data: stats, isLoading: statsLoading } = useStats();
   const { data: habits, isLoading: habitsLoading } = useHabits();
   
@@ -38,6 +41,17 @@ export default function Dashboard() {
     }
   });
 
+  const { data: habitAnalytics, isLoading: habitAnalyticsLoading } = useQuery({
+    queryKey: [api.analytics.habits.path, selectedHabitDate],
+    queryFn: async () => {
+      const url = new URL(window.location.origin + api.analytics.habits.path);
+      url.searchParams.append("date", selectedHabitDate);
+      const res = await fetch(url.toString());
+      if (!res.ok) throw new Error("Failed to fetch habit analytics");
+      return res.json();
+    }
+  });
+
   const checkIn = useCheckInHabit();
   const { toast } = useToast();
 
@@ -45,7 +59,7 @@ export default function Dashboard() {
 
   const getHabitStatus = (habit: any) => {
     const isCompleted = habit.checkins?.some((checkin: any) => 
-      isSameDay(new Date(checkin.checkinDate), today)
+      isSameDay(new Date(checkin.checkinDate), new Date(selectedHabitDate))
     ) ?? false;
     return isCompleted;
   };
@@ -53,11 +67,16 @@ export default function Dashboard() {
   const handleCheckIn = async (id: number) => {
     try {
       await checkIn.mutateAsync(id);
-      toast({ title: "Great job!", description: "Habit checked in for today." });
+      toast({ title: "Great job!", description: "Habit checked in." });
     } catch (error) {
       toast({ title: "Error", description: "Could not check in.", variant: "destructive" });
     }
   };
+
+  const habitDonutData = habitAnalytics ? [
+    { name: "Completed", value: habitAnalytics.completedCount },
+    { name: "Remaining", value: habitAnalytics.remainingCount },
+  ] : [];
 
   return (
     <Layout>
@@ -112,7 +131,7 @@ export default function Dashboard() {
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <StatCard
-            title="Monthly Spending"
+            title="Total Spending"
             value={analytics ? `$${(analytics.totalSpent / 100).toFixed(2)}` : "$0.00"}
             icon={DollarSign}
             loading={analyticsLoading}
@@ -120,18 +139,18 @@ export default function Dashboard() {
           />
           <StatCard
             title="Habits Completed"
-            value={stats ? `${stats.todayHabitsCompleted}/${stats.totalHabits}` : "0/0"}
+            value={habitAnalytics ? `${habitAnalytics.completedCount}/${habitAnalytics.totalHabits}` : "0/0"}
             icon={CheckCircle2}
-            loading={statsLoading}
+            loading={habitAnalyticsLoading}
             className="hover-elevate"
           />
           <StatCard
             title="Productivity Score"
-            value={stats && stats.totalHabits > 0 
-              ? `${Math.round((stats.todayHabitsCompleted / stats.totalHabits) * 100)}%` 
+            value={habitAnalytics && habitAnalytics.totalHabits > 0 
+              ? `${Math.round((habitAnalytics.completedCount / habitAnalytics.totalHabits) * 100)}%` 
               : "0%"}
             icon={Trophy}
-            loading={statsLoading}
+            loading={habitAnalyticsLoading}
             className="hover-elevate border-orange-500/10 bg-gradient-to-br from-orange-500/5 to-transparent"
           />
         </div>
@@ -176,7 +195,7 @@ export default function Dashboard() {
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50">
                    <PieIcon className="w-12 h-12 mb-2" />
-                   <p>No data for this month</p>
+                   <p>No data for this period</p>
                 </div>
               )}
             </div>
@@ -212,7 +231,88 @@ export default function Dashboard() {
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50">
                    <BarChart3 className="w-12 h-12 mb-2" />
-                   <p>No data for this month</p>
+                   <p>No data for this period</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Habit Analytics & Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="chart-container relative min-h-[400px]">
+            {habitAnalyticsLoading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-card/50 backdrop-blur-sm z-10 rounded-3xl">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            )}
+            <div className="flex items-center gap-2 mb-6">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <PieIcon className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold text-xl">Habit Completion</h3>
+            </div>
+            <div className="h-[300px] w-full">
+              {habitAnalytics && habitAnalytics.totalHabits > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={habitDonutData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {habitDonutData.map((_entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={HABIT_COLORS[index % HABIT_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50">
+                   <PieIcon className="w-12 h-12 mb-2" />
+                   <p>No habits tracked</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="chart-container relative min-h-[400px]">
+            {habitAnalyticsLoading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-card/50 backdrop-blur-sm z-10 rounded-3xl">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            )}
+            <div className="flex items-center gap-2 mb-6">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold text-xl">Habit Trends</h3>
+            </div>
+            <div className="h-[300px] w-full">
+              {habitAnalytics?.weeklyTrend.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={habitAnalytics.weeklyTrend}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                    <Tooltip 
+                      cursor={{fill: '#f1f5f9'}}
+                      contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    />
+                    <Bar dataKey="completed" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50">
+                   <BarChart3 className="w-12 h-12 mb-2" />
+                   <p>No activity data</p>
                 </div>
               )}
             </div>
@@ -221,18 +321,30 @@ export default function Dashboard() {
 
         {/* Things to do Section */}
         <section>
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-xl bg-primary/10 text-primary">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <h2 className="text-2xl font-display font-bold">Things to do</h2>
             </div>
-            <Link href="/habits">
-              <Button variant="ghost" className="text-primary hover:bg-primary/5 rounded-xl font-semibold">
-                Manage Habits
-              </Button>
-            </Link>
+            
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2 bg-card border rounded-2xl px-4 h-12 shadow-sm">
+                <Calendar className="w-4 h-4 text-muted-foreground" />
+                <input 
+                  type="date" 
+                  value={selectedHabitDate}
+                  onChange={(e) => setSelectedHabitDate(e.target.value)}
+                  className="bg-transparent border-none focus:ring-0 text-sm font-semibold p-0"
+                />
+              </div>
+              <Link href="/habits">
+                <Button variant="ghost" className="text-primary hover:bg-primary/5 rounded-xl font-semibold">
+                  Manage Habits
+                </Button>
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -268,7 +380,7 @@ export default function Dashboard() {
                         )}>
                           {habit.name}
                         </h3>
-                        <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Daily Goal</p>
+                        <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Goal</p>
                       </div>
                       <button
                         onClick={() => !completed && handleCheckIn(habit.id)}

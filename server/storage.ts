@@ -7,7 +7,7 @@ import {
   type HabitCheckin
 } from "@shared/schema";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
-import { format, startOfDay as fnsStartOfDay, endOfDay as fnsEndOfDay } from "date-fns";
+import { format, startOfDay as fnsStartOfDay, endOfDay as fnsEndOfDay, subDays } from "date-fns";
 
 export interface IStorage {
   // Expenses
@@ -30,6 +30,14 @@ export interface IStorage {
     totalSpent: number;
     categoryBreakdown: { name: string; value: number }[];
     dailySpending: { day: string; amount: number }[];
+  }>;
+
+  getHabitAnalytics(date: string): Promise<{
+    date: string;
+    totalHabits: number;
+    completedCount: number;
+    remainingCount: number;
+    weeklyTrend: { day: string; completed: number }[];
   }>;
 }
 
@@ -192,6 +200,63 @@ export class DatabaseStorage implements IStorage {
       totalSpent,
       categoryBreakdown,
       dailySpending
+    };
+  }
+
+  async getHabitAnalytics(dateStr: string): Promise<{
+    date: string;
+    totalHabits: number;
+    completedCount: number;
+    remainingCount: number;
+    weeklyTrend: { day: string; completed: number }[];
+  }> {
+    const selectedDate = new Date(dateStr);
+    const startOfSelected = fnsStartOfDay(selectedDate);
+    const endOfSelected = fnsEndOfDay(selectedDate);
+
+    const allHabits = await this.getHabits();
+    const totalHabits = allHabits.length;
+
+    let completedCount = 0;
+    for (const habit of allHabits) {
+      const isCompleted = habit.checkins.some(c => {
+        const d = new Date(c.checkinDate);
+        return d >= startOfSelected && d <= endOfSelected;
+      });
+      if (isCompleted) completedCount++;
+    }
+
+    const remainingCount = totalHabits - completedCount;
+
+    // Weekly trend (last 7 days including selected date)
+    const weeklyTrend = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = subDays(selectedDate, i);
+      const startD = fnsStartOfDay(d);
+      const endD = fnsEndOfDay(d);
+      
+      let dayCompleted = 0;
+      for (const habit of allHabits) {
+        if (habit.checkins.some(c => {
+          const cd = new Date(c.checkinDate);
+          return cd >= startD && cd <= endD;
+        })) {
+          dayCompleted++;
+        }
+      }
+      
+      weeklyTrend.push({
+        day: format(d, "EEE"),
+        completed: dayCompleted
+      });
+    }
+
+    return {
+      date: dateStr,
+      totalHabits,
+      completedCount,
+      remainingCount,
+      weeklyTrend
     };
   }
 }

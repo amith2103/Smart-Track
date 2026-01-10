@@ -1,0 +1,72 @@
+Add analytics + charts for the “Things to do” (Habits) section on the Dashboard.
+
+Tech stack (do not change):
+- React + TypeScript frontend
+- Existing backend structure (server/routes.ts, server/storage.ts)
+- Charts: use the existing Recharts library already in the project
+
+Goal:
+When the user selects a date (default = today), the habits section should:
+- Show the correct completed habits for that selected date (not always “today”)
+- Show charts/graphs based on real check-in data for that selected date or selected time window
+
+Requirements (Frontend):
+1) Add a “Habits Date” picker near the “Things to do” section on Dashboard.
+   - Default value should be today.
+   - When date changes, refetch habit analytics and update UI.
+
+2) Update the habit completion logic so it checks completion for the selected date:
+   - Replace hardcoded `today = new Date()` usage
+   - Use `selectedHabitDate` for isSameDay comparisons
+
+3) Add a Habits Analytics panel above or next to the habits cards including:
+   A) A donut/pie chart:
+      - Completed vs Not Completed for the selected date
+      - Example: Completed=2, Remaining=2
+
+   B) A bar chart (weekly trend):
+      - Past 7 days completion count (how many habits completed each day)
+      - X axis: day label
+      - Y axis: completed count
+
+4) Keep the UI style consistent with the current dashboard:
+   - Same card layout, spacing, rounded corners, hover effects
+   - Use existing Tailwind / CSS utilities in the project
+
+Requirements (Backend):
+1) Add a new API endpoint:
+   - GET /api/analytics/habits?date=YYYY-MM-DD
+   It should return:
+   - totalHabits
+   - completedCount for that date
+   - remainingCount for that date
+   - weeklyTrend: last 7 days completed count (array of { day, completed })
+
+Example response:
+{
+  "date": "2026-01-10",
+  "totalHabits": 4,
+  "completedCount": 2,
+  "remainingCount": 2,
+  "weeklyTrend": [
+    { "day": "Mon", "completed": 3 },
+    { "day": "Tue", "completed": 2 },
+    ...
+  ]
+}
+
+2) The analytics must be computed from real habit + check-in data:
+   - completedCount = number of habits that have a checkin on the selected date
+   - weeklyTrend = for each of last 7 days, count completed habits
+
+Constraints:
+- Do NOT break existing expenses analytics or routes
+- Do NOT use mock data
+- Do NOT add authentication
+- Keep changes minimal and clean
+- Ensure it works after refresh and data remains consistent
+
+Deliverables:
+- Update client/src/pages/Dashboard.tsx to include habits date picker + charts + completion logic
+- Update server routes/storage to support the new /api/analytics/habits endpoint
+- Make sure charts render correctly even when there are 0 habits or 0 check-ins
