@@ -5,6 +5,7 @@ import { Loader2, Flame, CalendarCheck, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, isSameDay, subDays } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 export default function Habits() {
   const { data: habits, isLoading } = useHabits();
@@ -19,7 +20,7 @@ export default function Habits() {
   };
 
   const isCheckedInOnDate = (habit: any, date: Date) => {
-    return habit.checkins.some((c: any) => isSameDay(new Date(c.checkinDate), date));
+    return habit.checkins?.some((c: any) => isSameDay(new Date(c.checkinDate), date)) ?? false;
   };
 
   const handleCheckIn = async (id: number) => {
@@ -32,7 +33,7 @@ export default function Habits() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this habit? All check-in history will be lost.")) return;
+    if (!confirm("Are you sure you want to delete this habit? All history will be lost.")) return;
     try {
       await deleteHabit.mutateAsync(id);
       toast({ title: "Habit deleted", description: "The habit has been removed." });
@@ -66,7 +67,7 @@ export default function Habits() {
           <div className="grid grid-cols-1 gap-6">
             {habits?.map((habit) => {
               const completedToday = isCheckedInOnDate(habit, today);
-              const streak = calculateStreak(habit.checkins);
+              const streak = calculateStreak(habit.checkins || []);
 
               return (
                 <div 
@@ -74,7 +75,7 @@ export default function Habits() {
                   className="bg-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow group"
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="flex items-start gap-4">
+                    <div className="flex items-start gap-4 flex-1">
                       <div className={cn(
                         "p-3 rounded-2xl transition-colors",
                         completedToday ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
@@ -82,12 +83,12 @@ export default function Habits() {
                         <CalendarCheck className="w-6 h-6" />
                       </div>
                       <div className="flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-3">
                           <h3 className="font-bold text-lg">{habit.name}</h3>
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="opacity-0 group-hover:opacity-100 h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 transition-all"
+                            className="opacity-0 group-hover:opacity-100 h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                             onClick={() => handleDelete(habit.id)}
                             disabled={deleteHabit.isPending}
                           >
@@ -102,7 +103,6 @@ export default function Habits() {
                     </div>
 
                     <div className="flex flex-col items-end gap-3">
-                      {/* Last 7 Days Visualization */}
                       <div className="flex gap-1">
                         {getLast7Days().map((date, i) => {
                           const checked = isCheckedInOnDate(habit, date);

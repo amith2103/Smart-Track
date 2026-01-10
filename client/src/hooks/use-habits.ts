@@ -70,3 +70,25 @@ export function useCheckInHabit() {
     },
   });
 }
+
+export function useDeleteHabit() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const url = buildUrl(api.habits.delete.path, { id });
+      const res = await fetch(url, {
+        method: api.habits.delete.method,
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to delete habit");
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.habits.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.stats.get.path] });
+    },
+  });
+}
