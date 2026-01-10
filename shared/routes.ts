@@ -94,6 +94,29 @@ export const api = {
       },
     },
   },
+  analytics: {
+    expenses: {
+      method: 'GET' as const,
+      path: '/api/analytics/expenses',
+      input: z.object({
+        month: z.string(), // YYYY-MM
+        category: z.string().optional(),
+      }),
+      responses: {
+        200: z.object({
+          totalSpent: z.number(),
+          categoryBreakdown: z.array(z.object({
+            name: z.string(),
+            value: z.number(),
+          })),
+          dailySpending: z.array(z.object({
+            day: z.string(),
+            amount: z.number(),
+          })),
+        }),
+      },
+    },
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

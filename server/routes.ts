@@ -85,6 +85,20 @@ export async function registerRoutes(
     res.json(stats);
   });
 
+  // Analytics
+  app.get(api.analytics.expenses.path, async (req, res) => {
+    try {
+      const query = api.analytics.expenses.input.parse(req.query);
+      const analytics = await storage.getExpenseAnalytics(query.month, query.category);
+      res.json(analytics);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid query parameters" });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   return httpServer;
 }
 

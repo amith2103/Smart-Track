@@ -1,20 +1,37 @@
 import { Layout } from "@/components/Layout";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
-import { DollarSign, CheckCircle2, Trophy, Loader2, ArrowRight, PieChart as PieIcon, BarChart3 } from "lucide-react";
+import { DollarSign, CheckCircle2, Trophy, Loader2, ArrowRight, PieChart as PieIcon, BarChart3, Calendar } from "lucide-react";
 import { useStats } from "@/hooks/use-stats";
 import { useHabits, useCheckInHabit } from "@/hooks/use-habits";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
-import { format, isSameDay } from "date-fns";
+import { format, isSameDay, startOfMonth } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const COLORS = ["#8B5CF6", "#EC4899", "#10B981", "#F59E0B", "#3B82F6"];
 
 export default function Dashboard() {
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), "yyyy-MM"));
   const { data: stats, isLoading: statsLoading } = useStats();
   const { data: habits, isLoading: habitsLoading } = useHabits();
+  
+  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: [api.analytics.expenses.path, selectedMonth],
+    queryFn: async () => {
+      const url = new URL(window.location.origin + api.analytics.expenses.path);
+      url.searchParams.append("month", selectedMonth);
+      const res = await fetch(url.toString());
+      if (!res.ok) throw new Error("Failed to fetch analytics");
+      return res.json();
+    }
+  });
+
   const checkIn = useCheckInHabit();
   const { toast } = useToast();
 
@@ -36,24 +53,6 @@ export default function Dashboard() {
     }
   };
 
-  // Mock data for charts since backend is not changed
-  const pieData = [
-    { name: "Food", value: 400 },
-    { name: "Transport", value: 300 },
-    { name: "Rent", value: 800 },
-    { name: "Other", value: 200 },
-  ];
-
-  const barData = [
-    { day: "Mon", amount: 45 },
-    { day: "Tue", amount: 52 },
-    { day: "Wed", amount: 38 },
-    { day: "Thu", amount: 65 },
-    { day: "Fri", amount: 48 },
-    { day: "Sat", amount: 70 },
-    { day: "Sun", amount: 30 },
-  ];
-
   return (
     <Layout>
       <div className="space-y-10 pb-10">
@@ -67,20 +66,32 @@ export default function Dashboard() {
               Here's your overview for {format(today, "MMMM d, yyyy")}
             </p>
           </div>
-          <Link href="/expenses">
-            <Button variant="default" className="rounded-2xl gap-2 hover-elevate px-6 h-12 shadow-lg shadow-primary/20">
-              View All Expenses <ArrowRight className="w-4 h-4" />
-            </Button>
-          </Link>
+          
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 bg-card border rounded-2xl px-4 h-12 shadow-sm">
+              <Calendar className="w-4 h-4 text-muted-foreground" />
+              <input 
+                type="month" 
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="bg-transparent border-none focus:ring-0 text-sm font-semibold"
+              />
+            </div>
+            <Link href="/expenses">
+              <Button variant="default" className="rounded-2xl gap-2 hover-elevate px-6 h-12 shadow-lg shadow-primary/20">
+                View All Expenses <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <StatCard
             title="Monthly Spending"
-            value={stats ? `$${(stats.monthTotal / 100).toFixed(2)}` : "$0.00"}
+            value={analytics ? `$${(analytics.totalSpent / 100).toFixed(2)}` : "$0.00"}
             icon={DollarSign}
-            loading={statsLoading}
+            loading={analyticsLoading}
             className="hover-elevate border-primary/10 bg-gradient-to-br from-primary/5 to-transparent"
           />
           <StatCard
@@ -103,7 +114,12 @@ export default function Dashboard() {
 
         {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="chart-container">
+          <div className="chart-container relative min-h-[400px]">
+            {analyticsLoading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-card/50 backdrop-blur-sm z-10 rounded-3xl">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            )}
             <div className="flex items-center gap-2 mb-6">
               <div className="p-2 rounded-xl bg-primary/10 text-primary">
                 <PieIcon className="w-5 h-5" />
@@ -111,30 +127,43 @@ export default function Dashboard() {
               <h3 className="font-bold text-xl">Spending by Category</h3>
             </div>
             <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              {analytics?.categoryBreakdown.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={analytics.categoryBreakdown}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {analytics.categoryBreakdown.map((_entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      formatter={(value: number) => `$${value.toFixed(2)}`}
+                      contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50">
+                   <PieIcon className="w-12 h-12 mb-2" />
+                   <p>No data for this month</p>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="chart-container">
+          <div className="chart-container relative min-h-[400px]">
+             {analyticsLoading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-card/50 backdrop-blur-sm z-10 rounded-3xl">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            )}
             <div className="flex items-center gap-2 mb-6">
               <div className="p-2 rounded-xl bg-primary/10 text-primary">
                 <BarChart3 className="w-5 h-5" />
@@ -142,18 +171,26 @@ export default function Dashboard() {
               <h3 className="font-bold text-xl">Daily Spending</h3>
             </div>
             <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={barData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
-                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
-                  <Tooltip 
-                    cursor={{fill: '#f1f5f9'}}
-                    contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  />
-                  <Bar dataKey="amount" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              {analytics?.dailySpending.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={analytics.dailySpending}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                    <Tooltip 
+                      cursor={{fill: '#f1f5f9'}}
+                      formatter={(value: number) => `$${value.toFixed(2)}`}
+                      contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    />
+                    <Bar dataKey="amount" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50">
+                   <BarChart3 className="w-12 h-12 mb-2" />
+                   <p>No data for this month</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
