@@ -375,8 +375,8 @@ export default function Dashboard() {
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
                         <h3 className={cn(
-                          "font-bold text-lg transition-colors",
-                          completed ? "text-primary/60 line-through" : "text-foreground"
+                          "font-bold text-lg transition-all duration-500 ease-in-out",
+                          completed ? "text-muted-foreground/50 line-through decoration-primary decoration-2" : "text-foreground"
                         )}>
                           {habit.name}
                         </h3>

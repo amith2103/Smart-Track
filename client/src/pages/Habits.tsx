@@ -95,8 +95,8 @@ export default function Habits() {
                       </div>
                       <div className="flex-1">
                         <h3 className={cn(
-                          "font-bold text-2xl transition-colors",
-                          completedToday ? "text-primary" : "text-foreground"
+                          "font-bold text-2xl transition-all duration-500 ease-in-out",
+                          completedToday ? "text-muted-foreground/50 line-through decoration-primary decoration-2" : "text-foreground"
                         )}>{habit.name}</h3>
                         <div className="flex items-center gap-2 mt-2">
                           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-sm font-bold">
