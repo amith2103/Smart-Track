@@ -7,6 +7,7 @@ import {
   type HabitCheckin
 } from "@shared/schema";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
+import { format, startOfDay as fnsStartOfDay, endOfDay as fnsEndOfDay } from "date-fns";
 
 export interface IStorage {
   // Expenses
@@ -25,7 +26,7 @@ export interface IStorage {
   getStats(): Promise<{ monthTotal: number; todayHabitsCompleted: number; totalHabits: number }>;
 
   // Analytics
-  getExpenseAnalytics(month: string, category?: string): Promise<{
+  getExpenseAnalytics(params: { month?: string; date?: string; category?: string }): Promise<{
     totalSpent: number;
     categoryBreakdown: { name: string; value: number }[];
     dailySpending: { day: string; amount: number }[];
@@ -134,22 +135,27 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getExpenseAnalytics(month: string, category?: string): Promise<{
+  async getExpenseAnalytics(params: { month?: string; date?: string; category?: string }): Promise<{
     totalSpent: number;
     categoryBreakdown: { name: string; value: number }[];
     dailySpending: { day: string; amount: number }[];
   }> {
-    const startDate = new Date(`${month}-01`);
-    const endDate = new Date(startDate.getFullYear(), startDate.getMonth() + 1, 0);
-    endDate.setHours(23, 59, 59, 999);
+    const conditions = [];
 
-    const conditions = [
-      gte(expenses.date, startDate),
-      lte(expenses.date, endDate)
-    ];
+    if (params.date) {
+      const targetDate = new Date(params.date);
+      conditions.push(gte(expenses.date, fnsStartOfDay(targetDate)));
+      conditions.push(lte(expenses.date, fnsEndOfDay(targetDate)));
+    } else if (params.month) {
+      const startDate = new Date(`${params.month}-01`);
+      const endDate = new Date(startDate.getFullYear(), startDate.getMonth() + 1, 0);
+      endDate.setHours(23, 59, 59, 999);
+      conditions.push(gte(expenses.date, startDate));
+      conditions.push(lte(expenses.date, endDate));
+    }
 
-    if (category) {
-      conditions.push(eq(expenses.category, category));
+    if (params.category) {
+      conditions.push(eq(expenses.category, params.category));
     }
 
     const filteredExpenses = await db.select().from(expenses).where(and(...conditions));
@@ -163,14 +169,11 @@ export class DatabaseStorage implements IStorage {
     });
     const categoryBreakdown = Array.from(categoryMap.entries()).map(([name, value]) => ({
       name,
-      value: value / 100 // Convert to dollars for display if preferred, or keep cents and convert in frontend.
-      // Requirements say "totals", usually dollars.
+      value: value / 100
     }));
 
     // Daily spending
     const dailyMap = new Map<string, number>();
-    // Pre-fill with all days of the month to ensure continuous bar chart?
-    // Or just days with spending. Requirements say "daily spending totals".
     filteredExpenses.forEach(e => {
       const dayStr = format(e.date, "MMM d");
       dailyMap.set(dayStr, (dailyMap.get(dayStr) || 0) + e.amount);
@@ -180,9 +183,8 @@ export class DatabaseStorage implements IStorage {
     const dailySpending = Array.from(dailyMap.entries())
       .map(([day, amount]) => ({ day, amount: amount / 100 }))
       .sort((a, b) => {
-         // Sort by actual date to ensure correct order
-         const dateA = new Date(Array.from(filteredExpenses).find(e => format(e.date, "MMM d") === a.day)?.date || 0);
-         const dateB = new Date(Array.from(filteredExpenses).find(e => format(e.date, "MMM d") === b.day)?.date || 0);
+         const dateA = new Date(filteredExpenses.find(e => format(e.date, "MMM d") === a.day)?.date || 0);
+         const dateB = new Date(filteredExpenses.find(e => format(e.date, "MMM d") === b.day)?.date || 0);
          return dateA.getTime() - dateB.getTime();
       });
 

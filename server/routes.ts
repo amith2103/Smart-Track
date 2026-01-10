@@ -89,7 +89,7 @@ export async function registerRoutes(
   app.get(api.analytics.expenses.path, async (req, res) => {
     try {
       const query = api.analytics.expenses.input.parse(req.query);
-      const analytics = await storage.getExpenseAnalytics(query.month, query.category);
+      const analytics = await storage.getExpenseAnalytics(query);
       res.json(analytics);
     } catch (err) {
       if (err instanceof z.ZodError) {

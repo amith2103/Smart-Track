@@ -99,7 +99,8 @@ export const api = {
       method: 'GET' as const,
       path: '/api/analytics/expenses',
       input: z.object({
-        month: z.string(), // YYYY-MM
+        month: z.string().optional(), // YYYY-MM
+        date: z.string().optional(),  // YYYY-MM-DD
         category: z.string().optional(),
       }),
       responses: {

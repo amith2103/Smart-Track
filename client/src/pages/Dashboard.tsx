@@ -17,15 +17,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const COLORS = ["#8B5CF6", "#EC4899", "#10B981", "#F59E0B", "#3B82F6"];
 
 export default function Dashboard() {
+  const [filterType, setFilterType] = useState<"month" | "date">("month");
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), "yyyy-MM"));
+  const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const { data: stats, isLoading: statsLoading } = useStats();
   const { data: habits, isLoading: habitsLoading } = useHabits();
   
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
-    queryKey: [api.analytics.expenses.path, selectedMonth],
+    queryKey: [api.analytics.expenses.path, filterType, selectedMonth, selectedDate],
     queryFn: async () => {
       const url = new URL(window.location.origin + api.analytics.expenses.path);
-      url.searchParams.append("month", selectedMonth);
+      if (filterType === "month") {
+        url.searchParams.append("month", selectedMonth);
+      } else {
+        url.searchParams.append("date", selectedDate);
+      }
       const res = await fetch(url.toString());
       if (!res.ok) throw new Error("Failed to fetch analytics");
       return res.json();
@@ -69,13 +75,31 @@ export default function Dashboard() {
           
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 bg-card border rounded-2xl px-4 h-12 shadow-sm">
-              <Calendar className="w-4 h-4 text-muted-foreground" />
-              <input 
-                type="month" 
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-sm font-semibold"
-              />
+              <Select value={filterType} onValueChange={(v: any) => setFilterType(v)}>
+                <SelectTrigger className="w-[100px] border-none focus:ring-0 font-semibold p-0 h-auto">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="month">Month</SelectItem>
+                  <SelectItem value="date">Day</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="w-[1px] h-6 bg-border mx-1" />
+              {filterType === "month" ? (
+                <input 
+                  type="month" 
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="bg-transparent border-none focus:ring-0 text-sm font-semibold p-0"
+                />
+              ) : (
+                <input 
+                  type="date" 
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="bg-transparent border-none focus:ring-0 text-sm font-semibold p-0"
+                />
+              )}
             </div>
             <Link href="/expenses">
               <Button variant="default" className="rounded-2xl gap-2 hover-elevate px-6 h-12 shadow-lg shadow-primary/20">
