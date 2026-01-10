@@ -47,10 +47,12 @@ export function useCheckInHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async ({ id, date }: { id: number; date?: string }) => {
       const url = buildUrl(api.habits.checkin.path, { id });
       const res = await fetch(url, {
         method: api.habits.checkin.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date }),
         credentials: "include",
       });
 
@@ -67,6 +69,7 @@ export function useCheckInHabit() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.habits.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.stats.get.path] });
+      queryClient.invalidateQueries({ queryKey: [api.analytics.habits.path] });
     },
   });
 }

@@ -62,15 +62,13 @@ export async function registerRoutes(
 
   app.post(api.habits.checkin.path, async (req, res) => {
     const habitId = Number(req.params.id);
+    const { date } = req.body;
     const habit = await storage.getHabit(habitId);
     if (!habit) {
       return res.status(404).json({ message: "Habit not found" });
     }
     
-    // Check if already checked in today?
-    // For MVP, just allow checkin. Storage logs logic checks logic if needed, 
-    // but schema allows multiple. We'll just append.
-    const checkin = await storage.checkinHabit(habitId);
+    const checkin = await storage.checkinHabit(habitId, date ? new Date(date) : undefined);
     res.status(201).json(checkin);
   });
 

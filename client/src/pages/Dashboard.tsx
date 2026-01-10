@@ -66,7 +66,7 @@ export default function Dashboard() {
 
   const handleCheckIn = async (id: number) => {
     try {
-      await checkIn.mutateAsync(id);
+      await checkIn.mutateAsync({ id, date: selectedHabitDate });
       toast({ title: "Great job!", description: "Habit checked in." });
     } catch (error) {
       toast({ title: "Error", description: "Could not check in.", variant: "destructive" });

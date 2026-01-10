@@ -99,10 +99,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(habits).where(eq(habits.id, id));
   }
 
-  async checkinHabit(habitId: number): Promise<HabitCheckin> {
+  async checkinHabit(habitId: number, date?: Date): Promise<HabitCheckin> {
     const [checkin] = await db.insert(habitCheckins).values({
       habitId,
-      checkinDate: new Date(),
+      checkinDate: date || new Date(),
     }).returning();
     return checkin;
   }
