@@ -75,7 +75,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-family: var(--font-body);
   }
   h1, h2, h3, h4, h5, h6 {
@@ -96,5 +96,19 @@
   
   .premium-shadow {
     box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.05), 0 0 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .hover-elevate {
+    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10;
+  }
+
+  .button-animated {
+    @apply relative overflow-hidden transition-all duration-300 active:scale-95;
+  }
+}
+
+@layer components {
+  .chart-container {
+    @apply p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow;
   }
 }

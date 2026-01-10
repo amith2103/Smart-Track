@@ -1,13 +1,16 @@
 import { Layout } from "@/components/Layout";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
-import { DollarSign, CheckCircle2, Trophy, Loader2, ArrowRight } from "lucide-react";
+import { DollarSign, CheckCircle2, Trophy, Loader2, ArrowRight, PieChart as PieIcon, BarChart3 } from "lucide-react";
 import { useStats } from "@/hooks/use-stats";
 import { useHabits, useCheckInHabit } from "@/hooks/use-habits";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { format, isSameDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+
+const COLORS = ["#8B5CF6", "#EC4899", "#10B981", "#F59E0B", "#3B82F6"];
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useStats();
@@ -17,12 +20,10 @@ export default function Dashboard() {
 
   const today = new Date();
 
-  // Filter habits to show only active ones or simply all for MVP
-  // Check if completed today
   const getHabitStatus = (habit: any) => {
-    const isCompleted = habit.checkins.some((checkin: any) => 
+    const isCompleted = habit.checkins?.some((checkin: any) => 
       isSameDay(new Date(checkin.checkinDate), today)
-    );
+    ) ?? false;
     return isCompleted;
   };
 
@@ -35,21 +36,39 @@ export default function Dashboard() {
     }
   };
 
+  // Mock data for charts since backend is not changed
+  const pieData = [
+    { name: "Food", value: 400 },
+    { name: "Transport", value: 300 },
+    { name: "Rent", value: 800 },
+    { name: "Other", value: 200 },
+  ];
+
+  const barData = [
+    { day: "Mon", amount: 45 },
+    { day: "Tue", amount: 52 },
+    { day: "Wed", amount: 38 },
+    { day: "Thu", amount: 65 },
+    { day: "Fri", amount: 48 },
+    { day: "Sat", amount: 70 },
+    { day: "Sun", amount: 30 },
+  ];
+
   return (
     <Layout>
-      <div className="space-y-8">
+      <div className="space-y-10 pb-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
             <h1 className="text-4xl font-display font-bold text-foreground">
-              Hello, User! <span className="text-2xl ml-2">👋</span>
+              Hello, <span className="text-primary">User!</span> 👋
             </h1>
             <p className="text-muted-foreground mt-2 text-lg">
               Here's your overview for {format(today, "MMMM d, yyyy")}
             </p>
           </div>
-          <Link href="/expenses" className="hidden md:block">
-            <Button variant="outline" className="rounded-xl gap-2 hover:bg-muted/50">
+          <Link href="/expenses">
+            <Button variant="default" className="rounded-2xl gap-2 hover-elevate px-6 h-12 shadow-lg shadow-primary/20">
               View All Expenses <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
@@ -62,13 +81,14 @@ export default function Dashboard() {
             value={stats ? `$${(stats.monthTotal / 100).toFixed(2)}` : "$0.00"}
             icon={DollarSign}
             loading={statsLoading}
-            className="border-primary/20 bg-primary/5"
+            className="hover-elevate border-primary/10 bg-gradient-to-br from-primary/5 to-transparent"
           />
           <StatCard
             title="Habits Completed"
             value={stats ? `${stats.todayHabitsCompleted}/${stats.totalHabits}` : "0/0"}
             icon={CheckCircle2}
             loading={statsLoading}
+            className="hover-elevate"
           />
           <StatCard
             title="Productivity Score"
@@ -77,21 +97,84 @@ export default function Dashboard() {
               : "0%"}
             icon={Trophy}
             loading={statsLoading}
+            className="hover-elevate border-orange-500/10 bg-gradient-to-br from-orange-500/5 to-transparent"
           />
+        </div>
+
+        {/* Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="chart-container">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <PieIcon className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold text-xl">Spending by Category</h3>
+            </div>
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="chart-container">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold text-xl">Daily Spending</h3>
+            </div>
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                  <Tooltip 
+                    cursor={{fill: '#f1f5f9'}}
+                    contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                  />
+                  <Bar dataKey="amount" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
 
         {/* Things to do Section */}
         <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-display font-bold">Things to do</h2>
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <h2 className="text-2xl font-display font-bold">Things to do</h2>
+            </div>
             <Link href="/habits">
-              <Button variant="ghost" className="text-primary hover:text-primary/80 hover:bg-primary/5">
+              <Button variant="ghost" className="text-primary hover:bg-primary/5 rounded-xl font-semibold">
                 Manage Habits
               </Button>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {habitsLoading ? (
               <div className="col-span-full py-12 flex justify-center text-muted-foreground">
                 <Loader2 className="w-8 h-8 animate-spin" />
@@ -100,7 +183,7 @@ export default function Dashboard() {
               <div className="col-span-full bg-muted/30 border border-dashed border-border rounded-3xl p-12 text-center">
                 <p className="text-muted-foreground mb-4">No habits created yet.</p>
                 <Link href="/habits">
-                  <Button className="rounded-xl">Create your first habit</Button>
+                  <Button className="rounded-2xl">Create your first habit</Button>
                 </Link>
               </div>
             ) : (
@@ -110,30 +193,39 @@ export default function Dashboard() {
                   <div
                     key={habit.id}
                     className={cn(
-                      "group relative overflow-hidden rounded-2xl border p-5 transition-all duration-300",
+                      "group relative overflow-hidden rounded-3xl border p-6 transition-all duration-300",
                       completed
-                        ? "bg-primary/5 border-primary/20"
-                        : "bg-card border-border hover:border-primary/50 hover:shadow-lg"
+                        ? "bg-primary/5 border-primary/20 shadow-inner"
+                        : "bg-card border-border hover:border-primary/50 hover:shadow-xl hover:shadow-primary/5"
                     )}
                   >
                     <div className="flex items-center justify-between">
-                      <h3 className={cn(
-                        "font-semibold text-lg transition-colors",
-                        completed ? "text-primary line-through opacity-70" : "text-foreground"
-                      )}>
-                        {habit.name}
-                      </h3>
+                      <div className="space-y-1">
+                        <h3 className={cn(
+                          "font-bold text-lg transition-colors",
+                          completed ? "text-primary/60 line-through" : "text-foreground"
+                        )}>
+                          {habit.name}
+                        </h3>
+                        <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Daily Goal</p>
+                      </div>
                       <button
                         onClick={() => !completed && handleCheckIn(habit.id)}
                         disabled={completed || checkIn.isPending}
                         className={cn(
-                          "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300",
+                          "w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 relative",
                           completed
-                            ? "bg-primary text-primary-foreground cursor-default"
-                            : "bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground active:scale-95"
+                            ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20 scale-100"
+                            : "bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:rotate-12 active:scale-90"
                         )}
                       >
-                        {completed ? <CheckCircle2 className="w-6 h-6" /> : <div className="w-5 h-5 rounded-full border-2 border-current" />}
+                        {completed ? (
+                          <CheckCircle2 className="w-6 h-6 animate-in zoom-in duration-300" />
+                        ) : (
+                          <div className="w-6 h-6 rounded-full border-2 border-current flex items-center justify-center">
+                             <div className="w-2 h-2 rounded-full bg-current opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                        )}
                       </button>
                     </div>
                   </div>

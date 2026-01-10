@@ -1,7 +1,7 @@
 import { Layout } from "@/components/Layout";
 import { CreateHabitDialog } from "@/components/CreateHabitDialog";
 import { useHabits, useCheckInHabit, useDeleteHabit } from "@/hooks/use-habits";
-import { Loader2, Flame, CalendarCheck, Trash2 } from "lucide-react";
+import { Loader2, Flame, CalendarCheck, Trash2, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, isSameDay, subDays } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -14,7 +14,6 @@ export default function Habits() {
   const { toast } = useToast();
   const today = new Date();
 
-  // Helper to visualize last 7 days check-ins
   const getLast7Days = () => {
     return Array.from({ length: 7 }).map((_, i) => subDays(today, 6 - i));
   };
@@ -44,11 +43,11 @@ export default function Habits() {
 
   return (
     <Layout>
-      <div className="space-y-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="space-y-10 pb-10">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
-            <h1 className="text-3xl font-display font-bold">Habit Tracker</h1>
-            <p className="text-muted-foreground">Build consistency, one day at a time</p>
+            <h1 className="text-4xl font-display font-bold">Habit Tracker</h1>
+            <p className="text-muted-foreground mt-2 text-lg">Build consistency, one day at a time</p>
           </div>
           <CreateHabitDialog />
         </div>
@@ -58,13 +57,13 @@ export default function Habits() {
             <Loader2 className="w-8 h-8 animate-spin" />
           </div>
         ) : habits?.length === 0 ? (
-          <div className="text-center py-20 bg-muted/30 rounded-3xl border border-dashed border-border">
-            <Flame className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-50" />
-            <h3 className="text-lg font-semibold mb-2">No habits yet</h3>
-            <p className="text-muted-foreground mb-6">Start building your routine today.</p>
+          <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border">
+            <Flame className="w-16 h-16 mx-auto text-muted-foreground mb-4 opacity-30" />
+            <h3 className="text-2xl font-bold mb-2">No habits yet</h3>
+            <p className="text-muted-foreground mb-8">Start building your routine today.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 gap-8">
             {habits?.map((habit) => {
               const completedToday = isCheckedInOnDate(habit, today);
               const streak = calculateStreak(habit.checkins || []);
@@ -72,65 +71,81 @@ export default function Habits() {
               return (
                 <div 
                   key={habit.id}
-                  className="bg-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow group"
+                  className="bg-card border border-border rounded-[2rem] p-8 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all group relative overflow-hidden"
                 >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="flex items-start gap-4 flex-1">
+                  <div className="absolute top-0 right-0 p-4">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="opacity-0 group-hover:opacity-100 h-10 w-10 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl transition-all"
+                      onClick={() => handleDelete(habit.id)}
+                      disabled={deleteHabit.isPending}
+                    >
+                      <Trash2 className="h-5 w-5" />
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+                    <div className="flex items-center gap-6 flex-1">
                       <div className={cn(
-                        "p-3 rounded-2xl transition-colors",
-                        completedToday ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+                        "w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-500",
+                        completedToday ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20 rotate-3" : "bg-muted text-muted-foreground"
                       )}>
-                        <CalendarCheck className="w-6 h-6" />
+                        <CalendarCheck className="w-8 h-8" />
                       </div>
                       <div className="flex-1">
-                        <div className="flex items-center gap-3">
-                          <h3 className="font-bold text-lg">{habit.name}</h3>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="opacity-0 group-hover:opacity-100 h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => handleDelete(habit.id)}
-                            disabled={deleteHabit.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                          <Flame className="w-4 h-4 text-orange-500" fill="currentColor" />
-                          <span className="font-medium text-foreground">{streak} day streak</span>
+                        <h3 className={cn(
+                          "font-bold text-2xl transition-colors",
+                          completedToday ? "text-primary" : "text-foreground"
+                        )}>{habit.name}</h3>
+                        <div className="flex items-center gap-2 mt-2">
+                          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-sm font-bold">
+                            <Flame className="w-4 h-4" />
+                            {streak} day streak
+                          </div>
+                          {completedToday && (
+                             <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-bold">
+                               <CheckCircle2 className="w-4 h-4" />
+                               Done for today
+                             </div>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-3">
-                      <div className="flex gap-1">
-                        {getLast7Days().map((date, i) => {
-                          const checked = isCheckedInOnDate(habit, date);
-                          const isToday = isSameDay(date, today);
-                          return (
-                            <div 
-                              key={i}
-                              title={format(date, "MMM d")}
-                              className={cn(
-                                "w-2 h-8 rounded-full transition-all",
-                                checked ? "bg-primary" : "bg-muted",
-                                isToday && !checked && "animate-pulse bg-primary/30"
-                              )}
-                            />
-                          );
-                        })}
+                    <div className="flex flex-col sm:flex-row items-center gap-8">
+                      {/* Last 7 Days Visualization */}
+                      <div className="flex flex-col items-center gap-2">
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Last 7 Days</span>
+                        <div className="flex gap-2">
+                          {getLast7Days().map((date, i) => {
+                            const checked = isCheckedInOnDate(habit, date);
+                            const isToday = isSameDay(date, today);
+                            return (
+                              <div 
+                                key={i}
+                                title={format(date, "MMM d")}
+                                className={cn(
+                                  "w-3 h-10 rounded-full transition-all duration-500",
+                                  checked ? "bg-primary shadow-[0_0_10px_rgba(139,92,246,0.3)]" : "bg-muted",
+                                  isToday && !checked && "animate-pulse ring-2 ring-primary/20"
+                                )}
+                              />
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <Button 
                         onClick={() => handleCheckIn(habit.id)}
                         disabled={completedToday || checkIn.isPending}
                         className={cn(
-                          "w-full md:w-auto rounded-xl transition-all",
-                          completedToday ? "bg-primary/10 text-primary hover:bg-primary/10" : ""
+                          "min-w-[140px] h-14 rounded-2xl transition-all font-bold text-lg hover-elevate shadow-lg",
+                          completedToday ? "bg-primary/10 text-primary hover:bg-primary/10 shadow-none border border-primary/20" : "shadow-primary/20"
                         )}
                         variant={completedToday ? "secondary" : "default"}
                       >
-                        {completedToday ? "Completed Today" : "Check In"}
+                        {completedToday ? "Completed" : "Check In"}
                       </Button>
                     </div>
                   </div>
@@ -144,34 +159,21 @@ export default function Habits() {
   );
 }
 
-// Simple streak calculator (consecutive days ending yesterday or today)
 function calculateStreak(checkins: any[]): number {
   if (!checkins.length) return 0;
-  
-  // Sort checkins descending
   const sortedDates = [...checkins]
     .map(c => new Date(c.checkinDate))
     .sort((a, b) => b.getTime() - a.getTime());
-
   let streak = 0;
   let current = new Date();
-  
-  // Normalize current to start of day for comparison
   current.setHours(0,0,0,0);
-  
-  // Check if check-in exists for today
   const hasToday = sortedDates.some(d => isSameDay(d, current));
   if (!hasToday) {
-     // If not today, check if yesterday exists to maintain streak
      const yesterday = subDays(current, 1);
      const hasYesterday = sortedDates.some(d => isSameDay(d, yesterday));
      if (!hasYesterday) return 0;
-     
-     // Start checking from yesterday
      current = yesterday;
   }
-
-  // Iterate backwards day by day
   while (true) {
     const hasCheckin = sortedDates.some(d => isSameDay(d, current));
     if (hasCheckin) {
@@ -181,6 +183,5 @@ function calculateStreak(checkins: any[]): number {
       break;
     }
   }
-  
   return streak;
 }
