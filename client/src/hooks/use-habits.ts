@@ -48,7 +48,7 @@ export function useCheckInHabit() {
 
   return useMutation({
     mutationFn: async ({ id, date }: { id: number; date?: string }) => {
-      const url = buildUrl(api.habits.checkin.path, { id });
+      const url = api.habits.checkin.path.replace(":id", id.toString());
       const res = await fetch(url, {
         method: api.habits.checkin.method,
         headers: { "Content-Type": "application/json" },
@@ -79,7 +79,7 @@ export function useDeleteHabit() {
 
   return useMutation({
     mutationFn: async (id: number) => {
-      const url = buildUrl(api.habits.delete.path, { id });
+      const url = api.habits.delete.path.replace(":id", id.toString());
       const res = await fetch(url, {
         method: api.habits.delete.method,
         credentials: "include",
